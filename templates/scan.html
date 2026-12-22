@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% from "_botanical.html" import botanical %}
+{% block title %}Scan a leaf{% endblock %}
+{% block content %}
+<section class="page-top">
+  <div class="wrap">
+    <div class="page-head">
+      <div class="l">
+        <p class="num-label" data-reveal><span>No. 1</span>Scanner</p>
+        <h1 class="h-page" data-split>Scan a <em>leaf.</em></h1>
+        <p class="lede" data-reveal>Add one tomato leaf photo. The analysis takes a few seconds and happens on this computer.</p>
+      </div>
+    </div>
+    <hr class="rule" data-draw>
+  </div>
+</section>
+
+<section class="sec-tight">
+  <div class="wrap scan-grid">
+    <div class="scan-main" data-reveal>
+      <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Choose a leaf image">
+        <svg class="vf tl draw" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M2 26V6a4 4 0 0 1 4-4h20"/></svg>
+        <svg class="vf tr draw" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M2 26V6a4 4 0 0 1 4-4h20"/></svg>
+        <svg class="vf bl draw" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M2 26V6a4 4 0 0 1 4-4h20"/></svg>
+        <svg class="vf br draw" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M2 26V6a4 4 0 0 1 4-4h20"/></svg>
+        <div id="dz-empty">
+          <div class="icon">{{ icon('upload') }}</div>
+          <b>Drop a leaf photo here</b>
+          <p>or click to choose a file &middot; JPG, PNG, WEBP up to {{ max_mb }} MB</p>
+        </div>
+        <img id="preview" class="preview" alt="Selected leaf preview" hidden>
+      </div>
+      <input type="file" id="file" accept="image/*" hidden>
+      <div class="camera-box" id="camera-box"><video id="video" autoplay playsinline muted></video></div>
+      <div class="scan-actions">
+        <button class="btn btn-solid" id="analyze" disabled>Analyze leaf {{ icon('arrow') }}</button>
+        <button class="btn btn-line" id="pick" type="button">Choose file</button>
+        <button class="btn btn-line" id="cam" type="button">Use camera</button>
+        <button class="btn btn-line" id="snap" type="button" hidden>Take photo</button>
+        <button class="btn btn-line" id="clear" type="button" hidden>Remove</button>
+      </div>
+      <div class="progress-box" id="progress" role="status"><p class="small muted" id="progress-text" style="margin-bottom:10px">Reading the leaf...</p><div class="track"><i></i></div></div>
+      <div class="error" id="error" role="alert"></div>
+    </div>
+
+    <aside class="scan-notes">
+      <h2 class="h-3" style="margin-bottom:18px" data-reveal>For a reliable result</h2>
+      <ol class="notes" data-stagger>
+        <li><b>One leaf, filling the frame</b><span>Keep the whole leaf visible and fairly close.</span></li>
+        <li><b>Daylight, no flash</b><span>Avoid strong shadows and glare on the surface.</span></li>
+        <li><b>Flat, in focus, plain background</b><span>A sheet of paper or your hand works well.</span></li>
+        <li><b>Include healthy and affected areas</b><span>It helps the colour analysis tell them apart.</span></li>
+      </ol>
+      <p class="small muted" style="margin-top:22px" data-reveal>The model knows ten tomato leaf conditions only. A leaf from another plant, or something that is not a leaf, will still get an answer, so always check the confidence.</p>
+    </aside>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="wrap">
+    <div class="sec-head"><div class="l"><p class="num-label" data-reveal><span>01</span>What happens next</p><h2 class="h-sec" data-split>Three quiet steps, <em>a few seconds.</em></h2></div></div>
+    <ol class="pipeline" style="grid-template-columns: repeat(3, minmax(0,1fr))">
+      <li><hr class="rule" data-draw><b data-reveal>Read the leaf</b><span data-reveal>The photo is straightened, cropped square and resized.</span></li>
+      <li><hr class="rule" data-draw><b data-reveal>Run the disease model</b><span data-reveal>Ten tomato leaf conditions are scored with a confidence value.</span></li>
+      <li><hr class="rule" data-draw><b data-reveal>Measure the affected area</b><span data-reveal>Colour and spot analysis estimates how much of the leaf is affected.</span></li>
+    </ol>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/scan.js') }}"></script>{% endblock %}

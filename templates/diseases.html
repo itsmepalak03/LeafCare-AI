@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% from "_botanical.html" import botanical %}
+{% block title %}Disease guide{% endblock %}
+{% block content %}
+<section class="page-top">
+  <div class="wrap">
+    <div class="page-head">
+      <div class="l">
+        <p class="num-label" data-reveal><span>Guide</span>Ten conditions</p>
+        <h1 class="h-page" data-split>Disease <em>guide.</em></h1>
+        <p class="lede" data-reveal>Symptoms, causes, prevention and care for the ten classes LeafCare AI can recognise, each shown with real leaves.</p>
+      </div>
+    </div>
+    <div class="filters" data-reveal>
+      <input type="search" id="q" placeholder="Search diseases" aria-label="Search diseases">
+      <select id="kind" aria-label="Filter by type">
+        <option value="">All types</option><option>Fungal</option><option>Bacterial</option><option>Viral</option><option>Pest</option><option>Oomycete</option><option>No disease</option>
+      </select>
+    </div>
+    <p class="small muted" id="count" aria-live="polite" style="margin:14px 0 0">Showing {{ items|length }} of {{ items|length }}</p>
+  </div>
+</section>
+
+<section class="sec-tight" style="padding-top:12px">
+  <div class="wrap">
+    <div class="index" id="cards" data-stagger>
+      {% for d in items %}
+      <a class="dx" href="{{ url_for('disease_detail', slug=d.slug) }}" data-text="{{ (d.name ~ ' ' ~ d.kind ~ ' ' ~ d.summary)|lower }}" data-kind="{{ d.kind }}">
+        <span class="no">{{ '%02d'|format(loop.index) }}</span>
+        <div><h2>{{ d.name }}</h2>
+          <div class="tags"><span class="tag fill">{{ d.kind }}</span>{% if d.urgency in ('High', 'Moderate') %}<span class="tag {{ d.urgency|lower }}">{{ d.urgency }} urgency</span>{% endif %}</div></div>
+        <p>{{ d.summary }}</p>
+        <span class="thumb-leaf"><img src="{{ url_for('static', filename='img/specimens/' ~ d.slug ~ '-1.webp') }}" alt="" loading="lazy"></span>
+      </a>
+      {% endfor %}
+    </div>
+    <div class="empty" id="none" hidden>{{ botanical("empty-art") }}<b>No disease matches that search</b>Try a different word, or choose &ldquo;All types&rdquo;.</div>
+    <p class="small muted" style="margin-top:36px;max-width:80ch">{{ disclaimer }}</p>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+  const q = document.getElementById("q"), kind = document.getElementById("kind"), none = document.getElementById("none"), count = document.getElementById("count");
+  const rows = Array.from(document.querySelectorAll("#cards .dx"));
+  function filter() {
+    const shown = [];
+    rows.forEach((c) => {
+      const ok = c.dataset.text.includes(q.value.toLowerCase()) && (!kind.value || c.dataset.kind.startsWith(kind.value));
+      c.hidden = !ok;
+      if (ok) { shown.push(c); c.removeAttribute("data-reveal"); }
+    });
+    none.hidden = shown.length > 0;
+    count.textContent = "Showing " + shown.length + " of " + rows.length;
+    if (window.gsap && !document.documentElement.classList.contains("reduce"))   // remaining rows glide back in
+      gsap.fromTo(shown, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.45, stagger: 0.04, ease: "power2.out", clearProps: "opacity,transform", overwrite: true });
+    if (window.LeafMotion) LeafMotion.refresh();
+  }
+  q.addEventListener("input", filter); kind.addEventListener("change", filter);
+</script>
+{% endblock %}

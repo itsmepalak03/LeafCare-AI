@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% from "_botanical.html" import botanical %}
+{% block title %}Scan history{% endblock %}
+{% block content %}
+<section class="page-top">
+  <div class="wrap">
+    <div class="page-head">
+      <div class="l">
+        <p class="num-label" data-reveal><span>Journal</span>Saved on this computer</p>
+        <h1 class="h-page" data-split>Scan <em>history.</em></h1>
+        <p class="lede" data-reveal>Every leaf you have scanned, newest first.</p>
+      </div>
+      <div class="r" data-reveal>
+        <a class="btn btn-line btn-sm" href="{{ url_for('export_csv') }}" data-no-transition>{{ icon('download') }} Export CSV</a>
+        {% if scans %}<form class="inline" method="post" action="{{ url_for('clear_history') }}" onsubmit="return confirm('Delete all scans and their images?')"><button class="btn btn-danger btn-sm">{{ icon('trash') }} Clear all</button></form>{% endif %}
+      </div>
+    </div>
+    <hr class="rule" data-draw>
+  </div>
+</section>
+
+<section class="sec-tight">
+  <div class="wrap">
+    <form class="filters" method="get" data-reveal>
+      <select name="label" aria-label="Filter by disease"><option value="">All diagnoses</option>{% for c in classes %}<option {% if c == label %}selected{% endif %}>{{ c }}</option>{% endfor %}</select>
+      <select name="severity" aria-label="Filter by severity"><option value="">All severities</option>{% for s in ['Low', 'Moderate', 'High'] %}<option {% if s == severity %}selected{% endif %}>{{ s }}</option>{% endfor %}</select>
+      <button class="btn btn-line btn-sm">Apply filters</button>
+    </form>
+    {% if scans %}
+    <p class="small muted" style="margin:18px 0 8px">{{ scans|length }} scan{{ 's' if scans|length != 1 }} shown, newest first.</p>
+    <div class="table-wrap" data-reveal><table>
+      <thead><tr><th>Leaf</th><th>Date</th><th>Diagnosis</th><th>Confidence</th><th>Severity</th><th>Affected</th><th></th></tr></thead>
+      <tbody>
+      {% for s in scans %}
+        <tr>
+          <td><a class="thumb-link" href="{{ url_for('result', scan_id=s.id) }}"><img class="thumb" src="{{ url_for('static', filename='uploads/' + s.original_file) }}" alt="Scan {{ s.id }}"></a></td>
+          <td class="num small">{{ s.created_at }}</td>
+          <td><span class="t-name">{{ s.predicted }}</span>{% if s.low_confidence %} <span class="tag moderate" style="margin-left:6px">Uncertain</span>{% endif %}</td>
+          <td class="num">{{ s.confidence }}%</td>
+          <td><span class="tag {{ s.severity|lower }}">{{ s.severity }}</span></td>
+          <td class="num">{{ s.affected_percent }}%</td>
+          <td style="white-space:nowrap"><a class="btn btn-line btn-sm" href="{{ url_for('result', scan_id=s.id) }}">Open</a>
+            <form class="inline" method="post" action="{{ url_for('delete_scan', scan_id=s.id) }}" onsubmit="return confirm('Delete this scan?')"><button class="btn btn-danger btn-sm" aria-label="Delete scan {{ s.id }}">{{ icon('trash') }}</button></form></td>
+        </tr>
+      {% endfor %}
+      </tbody></table></div>
+    {% else %}
+    <div class="empty" data-reveal>{{ botanical("empty-art") }}<b>No scans {% if label or severity %}match these filters{% else %}yet{% endif %}</b>
+      <p style="margin-top:18px"><a class="btn btn-solid" href="{{ url_for('scan') }}">Scan a leaf {{ icon('arrow') }}</a></p></div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% from "_botanical.html" import botanical %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+{% set specimens = [
+  ("healthy", "Healthy", "No disease"), ("bacterial-spot", "Bacterial spot", "Bacterial"), ("early-blight", "Early blight", "Fungal"),
+  ("late-blight", "Late blight", "Water mould"), ("leaf-mold", "Leaf mold", "Fungal"), ("septoria-leaf-spot", "Septoria leaf spot", "Fungal"),
+  ("spider-mite-damage", "Spider mite damage", "Pest"), ("target-spot", "Target spot", "Fungal"),
+  ("tomato-yellow-leaf-curl-virus", "Yellow leaf curl virus", "Viral"), ("tomato-mosaic-virus", "Tomato mosaic virus", "Viral")] %}
+
+<!-- ============================ hero -->
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <h1 class="display" data-split>Know what&rsquo;s wrong with a tomato leaf <em>in seconds.</em></h1>
+      <p class="lede" data-intro="fade">Photograph a leaf. LeafCare AI names the likely disease, shows where it sits on the leaf, and tells you what to do next.</p>
+      <div class="hero-actions" data-intro="fade">
+        <a class="btn btn-solid" href="{{ url_for('scan') }}">Scan a leaf {{ icon('arrow') }}</a>
+        <a class="link-arrow" href="{{ url_for('diseases') }}">Browse the disease guide {{ icon('arrow') }}</a>
+      </div>
+      <div class="hero-facts" data-intro="fade">
+        <div><b>10</b><span>conditions recognised</span></div>
+        {% if model.accuracy %}<div><b class="num">{{ model.accuracy }}%</b><span>test accuracy, lab photos {{ model.per_source.get('plantvillage', '-') }}%</span></div>{% endif %}
+        <div><b>Local</b><span>runs on your own computer</span></div>
+      </div>
+    </div>
+
+    <div class="hero-visual" role="img" aria-label="Example scan: a tomato leaf with Septoria leaf spot, with the detected lesions marked.">
+      <div class="arch"></div>
+      <div class="leaf leaf-tri" data-speed="0.20"><div class="in" data-depth="1.7"><img src="{{ url_for('static', filename='img/specimens/early-blight-1.webp') }}" alt="" width="387" height="479"></div></div>
+      <div class="leaf leaf-main" data-speed="0.07"><div class="in" data-depth="0.8">
+        <img src="{{ url_for('static', filename='img/specimens/septoria-leaf-spot-1.webp') }}" alt="" width="442" height="471">
+        <svg class="pins" viewBox="0 0 442 471" aria-hidden="true">
+          <g class="pin" data-lead><circle class="halo" cx="335" cy="247" r="16"/><circle class="dot" cx="335" cy="247" r="7"/></g>
+          <g class="pin"><circle class="halo" cx="81" cy="408" r="16"/><circle class="dot" cx="81" cy="408" r="7"/></g>
+          <g class="pin"><circle class="halo" cx="387" cy="189" r="16"/><circle class="dot" cx="387" cy="189" r="7"/></g>
+        </svg>
+      </div></div>
+      <div class="leaf leaf-sec" data-speed="0.14"><div class="in" data-depth="1.3"><img src="{{ url_for('static', filename='img/specimens/healthy-1.webp') }}" alt="" width="448" height="476"></div></div>
+      <div class="callout-wrap" data-speed="0.07"><div style="position:absolute;inset:0" data-depth="0.8">
+        <svg class="callout-line" aria-hidden="true"><path d=""/></svg>
+        <div class="callout"><span class="k">Example scan</span><b>Septoria leaf spot</b>
+          <div class="row"><span>Model confidence</span><strong class="num">99.8%</strong></div>
+          <div class="row"><span>Leaf affected</span><strong class="num">8.0% &middot; Low</strong></div></div>
+      </div></div>
+      <p class="hero-note">One image from the project&rsquo;s test set, analysed by this app.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 01 field notebook -->
+<section class="sec" id="notebook">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="l"><p class="num-label" data-reveal><span>01</span>Field notebook</p>
+        <h2 class="h-sec" data-split>Everything you have scanned, <em>at a glance.</em></h2></div>
+      <div class="r" data-reveal><p class="muted" style="margin:0">Counts update after every scan and stay on this computer.</p></div>
+    </div>
+
+    <div class="ledger" data-reveal>
+      <div><b class="num" data-count>{{ stats.total }}</b><span>Leaves scanned</span></div>
+      <div><b class="num" data-count>{{ stats.healthy }}</b><span>Healthy results</span></div>
+      <div><b class="num" data-count>{{ stats.diseased }}</b><span>Problems found</span></div>
+      <div><b class="num" data-count>{{ stats.avg_confidence }}{% if stats.total %}%{% endif %}</b><span>Average confidence</span></div>
+    </div>
+
+    {% if stats.total %}
+    <div class="stack-2">
+      <div class="c-7">
+        <h3 class="h-3" data-reveal style="margin-bottom:24px">Diagnoses</h3>
+        <div class="rb">
+          {% for c in stats.by_class %}
+          <div class="row" data-reveal><b>{{ c.label }}</b><span class="num">{{ c.count }}</span>
+            <div class="fillbar {% if c.label == 'Healthy' %}moss{% endif %}"><i style="width: {{ (c.count / max_class * 100)|round }}%"></i></div></div>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="c-5">
+        {% set sev = stats.by_severity %}{% set tot = (sev.get('Low', 0) + sev.get('Moderate', 0) + sev.get('High', 0)) %}
+        <h3 class="h-3" data-reveal>Estimated severity</h3>
+        {% if tot %}
+        <div class="sev-bar" role="img" aria-label="Severity split">
+          <i style="width: {{ sev.get('Low', 0) / tot * 100 }}%; background: var(--low)"></i><i style="width: {{ sev.get('Moderate', 0) / tot * 100 }}%; background: var(--ochre)"></i><i style="width: {{ sev.get('High', 0) / tot * 100 }}%; background: var(--high)"></i></div>
+        <ul class="legend" data-stagger>
+          <li><i style="background: var(--low)"></i>Low <b class="num">{{ sev.get('Low', 0) }}</b></li>
+          <li><i style="background: var(--ochre)"></i>Moderate <b class="num">{{ sev.get('Moderate', 0) }}</b></li>
+          <li><i style="background: var(--high)"></i>High <b class="num">{{ sev.get('High', 0) }}</b></li></ul>
+        {% endif %}
+        <h3 class="h-3" style="margin: 44px 0 6px" data-reveal>Last seven days</h3>
+        <div class="days">{% for d in stats.per_day %}<div class="{{ 'zero' if d.count == 0 else '' }}" style="height: {{ [(d.count / max_day * 100)|round, 3]|max }}%" data-tip="{{ d.day }}: {{ d.count }}"></div>{% endfor %}</div>
+      </div>
+    </div>
+    {% else %}
+    <div class="empty" data-reveal>{{ botanical("empty-art") }}<b>Your notebook is empty</b>Scan your first leaf and its diagnosis will be recorded here.
+      <p style="margin-top:22px"><a class="btn btn-solid" href="{{ url_for('scan') }}">Scan a leaf {{ icon('arrow') }}</a></p></div>
+    {% endif %}
+
+    {% if recent %}
+    <div style="margin-top: clamp(56px, 7vw, 96px)">
+      <div class="sec-head" style="margin-bottom: 24px"><div class="l"><h3 class="h-3" data-reveal>Recent scans</h3></div><div class="r" data-reveal style="text-align:right"><a class="link-arrow" href="{{ url_for('history') }}">View all {{ icon('arrow') }}</a></div></div>
+      <div class="journal" data-stagger>
+        {% for s in recent %}
+        <a class="row" href="{{ url_for('result', scan_id=s.id) }}">
+          <img class="thumb" src="{{ url_for('static', filename='uploads/' + s.original_file) }}" alt="">
+          <div><b>{{ s.predicted }}</b><div class="meta">{{ s.created_at }} &middot; {{ s.confidence }}% confidence</div></div>
+          <span class="tag {{ s.severity|lower }}">{{ s.severity }}</span>
+          <span class="go">{{ icon('arrow') }}</span>
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+<!-- ============================ 02 how it works -->
+<section class="sec sec-paper" id="how">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="l"><p class="num-label" data-reveal><span>02</span>How it works</p>
+        <h2 class="h-sec" data-split>From a photo to a plan, <em>in three steps.</em></h2></div>
+      <div class="r" data-reveal><p class="muted" style="margin:0">No account, no upload to a server. The model and the analysis run on this computer.</p></div>
+    </div>
+    <div class="how">
+      <div class="how-step"><hr class="rule" data-draw><span class="n" data-reveal>1</span>
+        <img data-reveal="leaf" src="{{ url_for('static', filename='img/specimens/healthy-2.webp') }}" alt="" width="300" height="320">
+        <div class="txt" data-reveal><h3 class="h-3">Photograph one leaf</h3><p class="muted">Daylight, in focus, the whole leaf in frame. Upload a file or use your camera.</p></div></div>
+      <div class="how-step"><hr class="rule" data-draw><span class="n" data-reveal>2</span>
+        <img data-reveal="leaf" src="{{ url_for('static', filename='img/specimens/late-blight-1.webp') }}" alt="" width="300" height="320">
+        <div class="txt" data-reveal><h3 class="h-3">The model reads it</h3><p class="muted">A MobileNetV2 network scores ten conditions, while OpenCV outlines the leaf and measures the affected area.</p></div></div>
+      <div class="how-step"><hr class="rule" data-draw><span class="n" data-reveal>3</span>
+        <img data-reveal="leaf" src="{{ url_for('static', filename='img/specimens/leaf-mold-1.webp') }}" alt="" width="300" height="320">
+        <div class="txt" data-reveal><h3 class="h-3">You get a plan</h3><p class="muted">The likely disease, a confidence score, an estimated severity, and prevention and care steps.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 03 specimens -->
+<section class="sec sec-sage" id="conditions" style="padding-bottom: clamp(40px, 5vw, 70px)">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="l"><p class="num-label" data-reveal><span>03</span>The ten conditions</p>
+        <h2 class="h-sec" data-split>Real leaves, <em>real symptoms.</em></h2></div>
+      <div class="r" data-reveal style="display:flex;justify-content:flex-end"><div class="scroller-ctl"><button type="button" class="prev" data-scroll="prev" aria-label="Previous">{{ icon('arrow') }}</button><button type="button" data-scroll="next" aria-label="Next">{{ icon('arrow') }}</button></div></div>
+    </div>
+  </div>
+  <div class="scroller">
+    {% for slug, name, kind in specimens %}
+    <a class="spec" href="{{ url_for('disease_detail', slug=slug) }}"><span class="img"><img src="{{ url_for('static', filename='img/specimens/' ~ slug ~ '-1.webp') }}" alt="" loading="lazy"></span><span class="nm">{{ name }}</span><span class="kd">{{ kind }}</span></a>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- ============================ 04 honest accuracy -->
+{% if model.accuracy %}
+<section class="sec sec-dark" id="accuracy">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="l"><p class="num-label" data-reveal><span>04</span>Honest numbers</p>
+        <h2 class="h-sec" data-split>It is good on clean photos, <em>and weaker in the field.</em></h2></div>
+    </div>
+    <div class="cols">
+      <div class="c-6" data-reveal>
+        <span class="bigstat clay num" data-count>{{ model.per_source.get('plantvillage', model.accuracy) }}<sup>%</sup></span>
+        <span class="stat-cap">accuracy on {{ model.per_source_n.get('plantvillage', '') }} lab photos with plain backgrounds</span>
+      </div>
+      <div class="c-6" data-reveal>
+        <span class="bigstat num" data-count>{{ model.per_source.get('plantdoc', model.accuracy) }}<sup>%</sup></span>
+        <span class="stat-cap">accuracy on only {{ model.per_source_n.get('plantdoc', '') }} real field photos, a small and harder test set</span>
+      </div>
+      <div class="c-12"><hr class="rule" data-draw></div>
+      <div class="c-6" data-reveal><p class="lede">Use LeafCare AI as a second opinion, not a verdict. Clear, well-lit photos work best, and anything serious should be confirmed with a local agriculture expert.</p></div>
+      <div class="c-6" data-reveal style="align-self:end"><a class="btn btn-line" href="{{ url_for('about') }}">How it was built and tested {{ icon('arrow') }}</a></div>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<!-- ============================ call to action -->
+<section class="sec cta">
+  {{ botanical("bl") }}{{ botanical("br") }}
+  <div class="wrap">
+    <h2 class="h-sec" data-split>Ready to check <em>a leaf?</em></h2>
+    <p class="lede" data-reveal>It takes a few seconds, and your photos never leave this computer.</p>
+    <a class="btn btn-solid" data-reveal href="{{ url_for('scan') }}">Scan a leaf {{ icon('arrow') }}</a>
+  </div>
+</section>
+{% endblock %}

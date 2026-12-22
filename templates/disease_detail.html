@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}{{ d.name }}{% endblock %}
+{% block content %}
+{% set ns = namespace(i=0) %}{% for it in items %}{% if it.slug == d.slug %}{% set ns.i = loop.index0 %}{% endif %}{% endfor %}
+{% set prev = items[(ns.i - 1) % (items|length)] %}{% set next = items[(ns.i + 1) % (items|length)] %}
+<section class="page-top">
+  <div class="wrap">
+    <a class="crumb" href="{{ url_for('diseases') }}">{{ icon('arrow') }} Disease guide</a>
+    <div class="detail-head">
+      <div>
+        <p class="num-label" data-reveal><span>{{ '%02d'|format(ns.i + 1) }}</span>of {{ items|length }}</p>
+        <h1 class="h-page" data-split>{{ d.name }}</h1>
+        <div class="verdict-tags" data-reveal><span class="tag fill">{{ d.kind }}</span>{% if d.urgency in ('High', 'Moderate') %}<span class="tag {{ d.urgency|lower }}">{{ d.urgency }} urgency</span>{% endif %}</div>
+        <p class="lede" data-reveal>{{ d.summary }}</p>
+        <a class="btn btn-solid" data-reveal href="{{ url_for('scan') }}" style="margin-top:12px">Scan a leaf {{ icon('arrow') }}</a>
+      </div>
+      <div>
+        <div class="specimen-trio" data-reveal="leaf">{% for n in (1, 2, 3) %}<img src="{{ url_for('static', filename='img/specimens/' ~ d.slug ~ '-' ~ n ~ '.webp') }}" alt="">{% endfor %}</div>
+        <p class="tiny" style="margin-top:14px;text-align:center">Reference leaves from the PlantVillage dataset.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="wrap detail-grid">
+    <aside class="glance" data-reveal>
+      <dl>
+        <dt>Type</dt><dd>{{ d.kind }}</dd>
+        <dt>Cause</dt><dd>{{ d.cause }}</dd>
+        <dt>Urgency</dt><dd>{{ d.urgency }}</dd>
+        <dt>Leaves of this class you have scanned</dt><dd class="num">{{ seen }}</dd>
+      </dl>
+    </aside>
+    <div class="article">
+      <section data-reveal><h2><span>01</span>What it looks like</h2><ul class="plain-list">{% for s in d.symptoms %}<li>{{ s }}</li>{% endfor %}</ul></section>
+      <section data-reveal><h2><span>02</span>Favoured by</h2><p class="lede" style="max-width:none">{{ d.conditions }}</p></section>
+      <section data-reveal><h2><span>03</span>Prevention tips</h2><ol class="todo">{% for s in d.prevention %}<li>{{ s }}</li>{% endfor %}</ol></section>
+      <section data-reveal><h2><span>04</span>Care recommendations</h2><ol class="todo">{% for s in d.care %}<li>{{ s }}</li>{% endfor %}</ol></section>
+      <div class="notice info" data-reveal>{{ icon('info') }}<div>{{ disclaimer }}</div></div>
+    </div>
+  </div>
+</section>
+
+<nav class="wrap pager" aria-label="Other conditions">
+  <a class="prev" href="{{ url_for('disease_detail', slug=prev.slug) }}"><small>Previous</small><b>{{ prev.name }}</b></a>
+  <a class="next" href="{{ url_for('disease_detail', slug=next.slug) }}"><small>Next</small><b>{{ next.name }}</b></a>
+</nav>
+{% endblock %}

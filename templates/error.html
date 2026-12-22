@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% from "_botanical.html" import botanical %}
+{% from "_icons.html" import icon %}
+{% block title %}Not found{% endblock %}
+{% block content %}
+<section class="error-page"><div class="wrap">
+  {{ botanical("error-art") }}
+  <h1>{{ code }}</h1>
+  <p class="lede" style="margin:18px auto 30px">{{ message }}</p>
+  <a class="btn btn-solid" href="{{ url_for('dashboard') }}">Back to dashboard {{ icon('arrow') }}</a>
+</div></section>
+{% endblock %}

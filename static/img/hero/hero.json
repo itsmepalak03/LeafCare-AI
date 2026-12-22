@@ -1,0 +1,109 @@
+{
+  "early-blight-1": {
+    "source": "b2b63d7c-d8f7-44ff-b53e-6214ddbed5d9___RS_Erly.B 9509.JPG",
+    "prediction": "Early Blight",
+    "confidence": 65.4,
+    "affected_percent": 43.2,
+    "severity": "High",
+    "pins": [
+      {
+        "x": 71.1,
+        "y": 40.4,
+        "r": 23.7
+      },
+      {
+        "x": 34.7,
+        "y": 39.1,
+        "r": 5.2
+      },
+      {
+        "x": 14.2,
+        "y": 69.0,
+        "r": 4.6
+      }
+    ],
+    "size": [
+      387,
+      479
+    ]
+  },
+  "late-blight-1": {
+    "source": "44728e89-49f7-435e-b4d9-a64a7a3f2317___RS_Late.B 7116.JPG",
+    "prediction": "Late Blight",
+    "confidence": 35.0,
+    "affected_percent": 30.6,
+    "severity": "High",
+    "pins": [
+      {
+        "x": 37.7,
+        "y": 69.3,
+        "r": 19.5
+      },
+      {
+        "x": 63.6,
+        "y": 78.1,
+        "r": 5.0
+      },
+      {
+        "x": 54.4,
+        "y": 46.2,
+        "r": 2.7
+      }
+    ],
+    "size": [
+      340,
+      422
+    ]
+  },
+  "septoria-leaf-spot-1": {
+    "source": "bd79204f-eef9-4a77-8f51-934b954b76f0___Matt.S_CG 6859.JPG",
+    "prediction": "Septoria Leaf Spot",
+    "confidence": 99.8,
+    "affected_percent": 8.0,
+    "severity": "Low",
+    "pins": [
+      {
+        "x": 75.7,
+        "y": 52.4,
+        "r": 8.3
+      },
+      {
+        "x": 18.4,
+        "y": 86.7,
+        "r": 3.3
+      },
+      {
+        "x": 87.6,
+        "y": 40.2,
+        "r": 2.4
+      }
+    ],
+    "size": [
+      442,
+      471
+    ]
+  },
+  "healthy-1": {
+    "source": "92d84132-33f5-4d01-9b3d-797a5dcaeccd___RS_HL 0315.JPG",
+    "prediction": "Healthy",
+    "confidence": 100.0,
+    "affected_percent": 0.6,
+    "severity": "Low",
+    "pins": [
+      {
+        "x": 39.3,
+        "y": 42.2,
+        "r": 1.7
+      },
+      {
+        "x": 37.5,
+        "y": 39.1,
+        "r": 0.7
+      }
+    ],
+    "size": [
+      448,
+      476
+    ]
+  }
+}

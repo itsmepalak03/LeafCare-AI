@@ -1,0 +1,10 @@
+# Tested with Python 3.12 (3.10 - 3.12 should work). Install:  pip install -r requirements.txt
+tensorflow>=2.16,<3        # tested with tensorflow-cpu 2.22.0 / Keras 3.16 (CPU is enough)
+numpy>=2.0
+pandas>=2.2
+scikit-learn>=1.4
+scikit-image>=0.22
+matplotlib>=3.8
+opencv-python-headless>=4.9
+pillow>=10.3
+Flask>=3.0

@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Result: {{ scan.predicted }}{% endblock %}
+{% block content %}
+<section class="page-top">
+  <div class="wrap">
+    <a class="crumb" href="{{ url_for('scan') }}">{{ icon('arrow') }} Scan another leaf</a>
+    <div class="result-grid">
+      <div class="result-media" data-reveal="wipe">
+        <div class="viewer">
+          <span class="scanline" aria-hidden="true"></span>
+          <img src="{{ url_for('static', filename='uploads/' + scan.original_file) }}" alt="Uploaded leaf">
+          <img id="overlay-img" class="top" src="{{ url_for('static', filename='uploads/' + scan.overlay_file) }}" alt="Leaf with affected areas highlighted in red">
+        </div>
+        <label class="slider" for="blend"><span>Show affected areas</span><input type="range" id="blend" min="0" max="100" value="80"><b id="blend-out" class="num">80%</b></label>
+        <p class="small muted" style="margin:14px 0 0">Red marks pixels that are not healthy green, about <b class="num">{{ scan.affected_percent }}%</b> of the leaf area. It is an estimate from colour, not a measurement.</p>
+      </div>
+
+      <div class="result-copy">
+        <p class="num-label" data-reveal><span>No. {{ scan.id }}</span>{{ scan.created_at }}</p>
+        <h1 class="h-page" data-split>{{ scan.predicted }}</h1>
+        <div class="verdict-tags" data-reveal><span class="tag fill">{{ info.kind }}</span><span class="tag {{ scan.severity|lower }}">{{ scan.severity }} severity (estimate)</span></div>
+        <p class="lede" data-reveal>{{ info.summary }}</p>
+
+        {% if scan.low_confidence %}
+        <div class="notice" role="alert" data-reveal>{{ icon('info') }}<div><b>The model is not sure about this leaf.</b> Confidence is below 60%. Try a closer, sharper photo in daylight, and compare the top matches with the <a href="{{ url_for('diseases') }}">disease guide</a>.</div></div>
+        {% endif %}
+
+        <div class="conf-block" data-reveal>
+          <div class="conf-ring {% if scan.low_confidence %}is-low{% endif %}" role="img" aria-label="Confidence {{ scan.confidence }} percent">
+            <svg class="ring" viewBox="0 0 120 120" data-value="{{ scan.confidence }}" aria-hidden="true">
+              <circle class="ring-track" cx="60" cy="60" r="56"/>
+              <circle class="ring-value" cx="60" cy="60" r="56" pathLength="100" transform="rotate(-90 60 60)" style="stroke-dasharray: {{ scan.confidence }} 100"/>
+            </svg>
+            <div class="conf num" data-count>{{ scan.confidence }}<small>%</small></div>
+          </div>
+          <div class="conf-text"><b>{% if scan.low_confidence %}Low{% elif scan.confidence >= 90 %}High{% else %}Moderate{% endif %} confidence</b><span>The model&rsquo;s top match out of ten tomato leaf conditions.</span></div>
+        </div>
+
+        <div class="matches">
+          <h2 class="h-3" style="margin-bottom:18px" data-reveal>Top matches</h2>
+          {% for t in scan.prediction.top %}
+          <div class="row" data-reveal><b>{{ t.label }}</b><span class="num">{{ t.probability }}%</span><div class="fillbar {% if not loop.first %}moss{% endif %}"><i style="width: {{ t.probability }}%"></i></div></div>
+          {% endfor %}
+          <p class="tiny" style="margin:4px 0 0">Probabilities come from the model&rsquo;s softmax output. Lower matches are its alternatives.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="wrap">
+    <div class="cols">
+      <div class="c-5">
+        <p class="num-label" data-reveal><span>01</span>What to do</p>
+        <h2 class="h-sec" data-split>Next <em>steps.</em></h2>
+        <div class="scan-actions" data-reveal style="margin-top:28px">
+          <a class="btn btn-solid" href="{{ url_for('analysis', scan_id=scan.id) }}">Leaf health analysis {{ icon('arrow') }}</a>
+          <a class="btn btn-line" href="{{ url_for('disease_detail', slug=slug) }}">About {{ scan.predicted }}</a>
+        </div>
+      </div>
+      <div class="c-7">
+        <p class="lede" data-reveal style="margin-bottom:24px">{{ advice }}</p>
+        <ol class="todo" data-stagger>{% for c in info.care[:3] %}<li>{{ c }}</li>{% endfor %}</ol>
+        <a class="link-arrow" data-reveal href="{{ url_for('disease_detail', slug=slug) }}">Full prevention and care steps {{ icon('arrow') }}</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec sec-sage">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="l"><p class="num-label" data-reveal><span>02</span>About this condition</p><h2 class="h-sec" data-split>What <em>{{ scan.predicted|lower }}</em> looks like.</h2></div>
+    </div>
+    <div class="cols" style="align-items:center">
+      <div class="c-5">
+        <div class="specimen-trio" data-reveal="leaf">
+          {% for n in (1, 2, 3) %}<img src="{{ url_for('static', filename='img/specimens/' ~ slug ~ '-' ~ n ~ '.webp') }}" alt="" loading="lazy">{% endfor %}
+        </div>
+        <p class="tiny" style="margin-top:14px">Reference leaves from the PlantVillage dataset.</p>
+      </div>
+      <div class="c-7">
+        <div class="info-grid" style="grid-template-columns: repeat(2, minmax(0,1fr))">
+          <div data-reveal><h3 class="h-3">Symptoms</h3><ul class="plain-list">{% for s in info.symptoms %}<li>{{ s }}</li>{% endfor %}</ul></div>
+          <div data-reveal><h3 class="h-3">Prevention</h3><ul class="plain-list">{% for s in info.prevention %}<li>{{ s }}</li>{% endfor %}</ul></div>
+        </div>
+      </div>
+    </div>
+    {% if model.per_source %}<p class="tiny" style="margin-top:44px;max-width:80ch" data-reveal>Test-set accuracy was {{ model.per_source.get('plantvillage') }}% for lab photos and {{ model.per_source.get('plantdoc') }}% for field photos. {{ disclaimer }}</p>{% endif %}
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/result.js') }}"></script>{% endblock %}

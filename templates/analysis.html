@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Leaf health analysis{% endblock %}
+{% block content %}
+{% set marker = [[a.affected_percent / 40 * 100, 100]|min, 0]|max %}
+<section class="page-top">
+  <div class="wrap">
+    <a class="crumb" href="{{ url_for('result', scan_id=scan.id) }}">{{ icon('arrow') }} Back to result</a>
+    <div class="page-head" style="padding-bottom:0">
+      <div class="l">
+        <p class="num-label" data-reveal><span>No. {{ scan.id }}</span>{{ scan.predicted }}</p>
+        <h1 class="h-page" data-split>Leaf health <em>analysis.</em></h1>
+        <p class="lede" data-reveal>Colour, spot and texture measurements from OpenCV. They describe the photo, not the plant&rsquo;s biology.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec-tight">
+  <div class="wrap">
+    <div class="strip3" data-stagger>
+      <figure><img src="{{ url_for('static', filename='uploads/' + scan.original_file) }}" alt="Original leaf"><figcaption>Original photo</figcaption></figure>
+      <figure><img src="{{ url_for('static', filename='uploads/' + scan.overlay_file) }}" alt="Affected areas in red"><figcaption>Affected areas (red) and leaf outline (green)</figcaption></figure>
+      <figure><img src="{{ url_for('static', filename='uploads/' + scan.mask_file) }}" alt="Leaf mask"><figcaption>Segmentation: leaf (green), affected (red)</figcaption></figure>
+    </div>
+    <p class="key" data-reveal><span><i style="background:#e8452c"></i>Not healthy green (affected)</span><span><i style="background:#5fa046"></i>Healthy green inside the leaf</span><span><i class="outline"></i>Detected leaf outline</span></p>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="wrap">
+    <div class="cols">
+      <div class="c-4">
+        <p class="num-label" data-reveal><span>01</span>Severity</p>
+        <h2 class="h-sec" data-split>Estimated <em>{{ a.severity|lower }}.</em></h2>
+        <p class="small muted" style="margin-top:20px" data-reveal>{{ limits }}</p>
+      </div>
+      <div class="c-8">
+        <div class="scale" aria-hidden="true"><i style="left: {{ marker }}%"></i></div>
+        <div class="scale-labels"><span>0%</span><span>Low &lt; {{ sev_low|int }}%</span><span>Moderate &lt; {{ sev_high|int }}%</span><span>40%+</span></div>
+        <div class="metrics" data-reveal>
+          <div><b class="num" data-count>{{ a.affected_percent }}%</b><span>Affected leaf area</span></div>
+          <div><b class="num" data-count>{{ a.spot_count }}</b><span>Separate spots and patches</span></div>
+          <div><b class="num" data-count>{{ a.largest_spot_percent }}%</b><span>Largest patch, share of leaf</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec sec-paper">
+  <div class="wrap">
+    <div class="cols">
+      <div class="c-6">
+        <p class="num-label" data-reveal><span>02</span>Colour</p>
+        <h2 class="h-sec" data-split>What the leaf is <em>made of.</em></h2>
+        <div class="stack" role="img" aria-label="Colour composition of the leaf" style="margin-top:28px">
+          <i style="width:{{ a.green_percent }}%; background:#5f8f55" title="Healthy green"></i>
+          <i style="width:{{ a.yellow_percent }}%; background:#d9b43c" title="Yellowing"></i>
+          <i style="width:{{ a.brown_percent }}%; background:#a8693a" title="Brown"></i>
+          <i style="width:{{ a.dark_percent }}%; background:#3d2b22" title="Dark / necrotic"></i>
+        </div>
+        <ul class="legend" data-stagger>
+          <li><i style="background:#5f8f55"></i>Healthy green <b class="num">{{ a.green_percent }}%</b></li>
+          <li><i style="background:#d9b43c"></i>Yellowing <b class="num">{{ a.yellow_percent }}%</b></li>
+          <li><i style="background:#a8693a"></i>Brown <b class="num">{{ a.brown_percent }}%</b></li>
+          <li><i style="background:#3d2b22"></i>Dark / dead tissue <b class="num">{{ a.dark_percent }}%</b></li>
+        </ul>
+        <h3 class="h-3" style="margin:34px 0 4px" data-reveal>Dominant colours</h3>
+        <div class="swatches" data-stagger>{% for c in a.dominant_colors %}<div class="swatch"><i style="background:{{ c.hex }}"></i><span class="num">{{ c.hex }} &middot; {{ c.share }}%</span></div>{% endfor %}</div>
+      </div>
+      <div class="c-6">
+        <p class="num-label" data-reveal><span>03</span>Texture</p>
+        <h2 class="h-sec" data-split>{{ a.texture.label }}.</h2>
+        <div class="metrics" data-reveal>
+          <div><b class="num">{{ a.texture.homogeneity }}</b><span>Homogeneity (1 = uniform)</span></div>
+          <div><b class="num">{{ a.texture.contrast }}</b><span>Contrast</span></div>
+          <div><b class="num">{{ a.texture.roughness }}</b><span>Surface detail (Laplacian variance)</span></div>
+        </div>
+        <div class="rb" style="margin-top:22px"><div class="row" data-reveal><b>Uniformity (homogeneity)</b><span class="num">{{ (a.texture.homogeneity * 100)|round|int }}%</span><div class="fillbar"><i style="width: {{ (a.texture.homogeneity * 100)|round|int }}%"></i></div></div></div>
+        <p class="small muted" style="margin-top:18px">Texture comes from a grey-level co-occurrence matrix. The label thresholds were set from this project&rsquo;s test images, so treat them as relative.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="wrap">
+    <div class="cols">
+      <div class="c-4"><p class="num-label" data-reveal><span>04</span>Method</p><h2 class="h-sec" data-split>How this was <em>measured.</em></h2></div>
+      <div class="c-8">
+        <ol class="method" data-stagger>
+          <li><b>Find the leaf</b><span>{{ 'GrabCut segmentation' if a.leaf_detection == 'grabcut' else a.leaf_detection }} outlines it; it covers {{ a.leaf_area_percent_of_image }}% of the frame.</span></li>
+          <li><b>Ignore the edge</b><span>The outer leaf edge is skipped because shadows and background colour leak in there.</span></li>
+          <li><b>Mark affected pixels</b><span>Pixels outside a healthy-green hue range inside the leaf count as affected.</span></li>
+          <li><b>Filter and count</b><span>Thin veins and tiny specks are removed before patches are counted.</span></li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}About project{% endblock %}
+{% block content %}
+<section class="page-top">
+  <div class="wrap">
+    <div class="page-head">
+      <div class="l">
+        <p class="num-label" data-reveal><span>About</span>Method and honesty</p>
+        <h1 class="h-page" data-split>How LeafCare AI was <em>built and tested.</em></h1>
+        <p class="lede" data-reveal>An end-to-end tomato leaf disease detector: a real dataset, a transfer-learning model, OpenCV leaf analysis and this web app.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec-tight">
+  <div class="wrap">
+    <ol class="pipeline">
+      <li><hr class="rule" data-draw><b data-reveal>Upload</b><span data-reveal>The image is fixed for rotation, cropped square and resized to 128 x 128.</span></li>
+      <li><hr class="rule" data-draw><b data-reveal>Classify</b><span data-reveal>MobileNetV2 returns probabilities for ten classes.</span></li>
+      <li><hr class="rule" data-draw><b data-reveal>Segment</b><span data-reveal>OpenCV finds the leaf outline with GrabCut.</span></li>
+      <li><hr class="rule" data-draw><b data-reveal>Measure</b><span data-reveal>Colour, spots and texture give an affected-area estimate.</span></li>
+      <li><hr class="rule" data-draw><b data-reveal>Advise</b><span data-reveal>Care steps for the predicted class are shown and the scan is saved.</span></li>
+    </ol>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="wrap">
+    <div class="cols">
+      <div class="c-4">
+        <p class="num-label" data-reveal><span>01</span>Dataset</p>
+        <h2 class="h-sec" data-split>Genuine images, <em>honestly counted.</em></h2>
+        {% if data %}<p class="muted" style="margin-top:18px" data-reveal>{{ data.selected_total }} images from <b>PlantVillage</b> (lab photos) and <b>PlantDoc</b> (field photos), cleaned and split 70 / 15 / 15. The originals are kept untouched.</p>{% endif %}
+      </div>
+      <div class="c-8">
+        {% if data %}
+        <div class="table-wrap" data-reveal><table class="tbl-s">
+          <thead><tr><th>Class</th><th>Train</th><th>Val</th><th>Test</th><th>Field photos</th></tr></thead>
+          <tbody>{% for c in classes %}{% set r = data.per_class_split[c] %}<tr><td>{{ c }}</td><td class="num">{{ r.train }}</td><td class="num">{{ r.val }}</td><td class="num">{{ r.test }}</td><td class="num">{{ data.per_class_source[c].get('plantdoc', 0) }}</td></tr>{% endfor %}</tbody>
+        </table></div>
+        <p class="small muted" style="margin-top:14px" data-reveal>Removed during cleaning: {{ data.cleaning.plantvillage.get('exact_duplicates', 0) + data.cleaning.plantvillage.get('near_duplicates', 0) + data.cleaning.plantdoc.get('exact_duplicates', 0) + data.cleaning.plantdoc.get('near_duplicates', 0) }} duplicates and {{ data.cleaning.plantvillage.get('corrupted', 0) + data.cleaning.plantdoc.get('corrupted', 0) }} corrupted files. Each class is capped at {{ data.max_per_class }} images.</p>
+        {% else %}<p class="muted">Run <code>python -m src.data_prep</code> to create the dataset report.</p>{% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec sec-dark">
+  <div class="wrap">
+    <div class="sec-head"><div class="l"><p class="num-label" data-reveal><span>02</span>Model results</p><h2 class="h-sec" data-split>Measured on images <em>it never saw.</em></h2></div></div>
+    {% if ev %}
+    <div class="cols">
+      <div class="c-4" data-reveal><span class="bigstat num" data-count>{{ model.accuracy }}<sup>%</sup></span><span class="stat-cap">test accuracy across {{ model.test_images }} held-out images</span></div>
+      <div class="c-4" data-reveal><span class="bigstat num" data-count>{{ model.macro_f1 }}<sup>%</sup></span><span class="stat-cap">macro F1 score</span></div>
+      <div class="c-4" data-reveal><span class="bigstat num" data-count>{{ model.size_mb }}<sup>MB</sup></span><span class="stat-cap">model file size</span></div>
+      <div class="c-12"><hr class="rule" data-draw></div>
+      <div class="c-6" data-reveal>
+        <div class="rb"><div class="row"><b>Lab photos (PlantVillage)</b><span class="num">{{ model.per_source.get('plantvillage') }}%</span><div class="fillbar"><i style="width: {{ model.per_source.get('plantvillage') }}%"></i></div></div>
+        <div class="row"><b>Field photos (PlantDoc)</b><span class="num">{{ model.per_source.get('plantdoc') }}%</span><div class="fillbar clay"><i style="width: {{ model.per_source.get('plantdoc') }}%"></i></div></div></div>
+        <p class="small muted" style="margin-top:18px">{{ model.per_source_n.get('plantvillage') }} lab images and only {{ model.per_source_n.get('plantdoc') }} field images were tested, so the field number is itself uncertain.</p>
+      </div>
+      <div class="c-6" data-reveal>
+        <div class="table-wrap"><table class="tbl-s tbl-dark">
+          <thead><tr><th>Class</th><th>Precision</th><th>Recall</th><th>F1</th></tr></thead>
+          <tbody>{% for c in classes %}{% set r = ev.per_class[c] %}<tr><td>{{ c }}</td><td class="num">{{ (r.precision * 100)|round(1) }}%</td><td class="num">{{ (r.recall * 100)|round(1) }}%</td><td class="num">{{ (r.f1 * 100)|round(1) }}%</td></tr>{% endfor %}</tbody>
+        </table></div>
+      </div>
+    </div>
+    {% else %}<p class="muted">Run <code>python -m src.evaluate</code> to create results.</p>{% endif %}
+  </div>
+</section>
+
+{% if ev %}
+<section class="sec">
+  <div class="wrap">
+    <div class="sec-head"><div class="l"><p class="num-label" data-reveal><span>03</span>Evidence</p><h2 class="h-sec" data-split>Where it <em>gets confused.</em></h2></div></div>
+    <div class="cols">
+      <figure class="c-6" style="margin:0" data-reveal="wipe"><img class="cm" src="{{ url_for('static', filename='img/confusion_matrix.png') }}" alt="Confusion matrix on the test set"><figcaption class="small muted" style="margin-top:10px">Confusion matrix on the test set.</figcaption></figure>
+      <figure class="c-6" style="margin:0" data-reveal="wipe"><img class="cm" src="{{ url_for('static', filename='img/training_curves.png') }}" alt="Training and validation accuracy and loss"><figcaption class="small muted" style="margin-top:10px">Training and validation curves.</figcaption></figure>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<section class="sec sec-sage">
+  <div class="wrap">
+    <div class="cols">
+      <div class="c-4"><p class="num-label" data-reveal><span>04</span>Limitations</p><h2 class="h-sec" data-split>What to <em>keep in mind.</em></h2></div>
+      <div class="c-8">
+        <ol class="numbered" data-stagger>
+          <li>Accuracy on real field photos is much lower than on lab photos, because most training images were taken on plain backgrounds.</li>
+          <li>PlantVillage has several photos of the same leaf, so test scores may be slightly optimistic.</li>
+          <li>Only tomato leaves are supported. Other plants or non-leaf images still get a tomato answer.</li>
+          <li>Spider Mite Damage and Target Spot have few or no field photos. Spider mites are a pest, not a disease.</li>
+          <li>Severity is a colour-based estimate and is not a confirmed measurement.</li>
+          <li>Similar-looking diseases (Early Blight, Target Spot, Septoria) are easy to confuse.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec-tight">
+  <div class="wrap">
+    <div class="cols">
+      <div class="c-4"><p class="num-label" data-reveal><span>05</span>Built with</p></div>
+      <div class="c-8" data-reveal>
+        <p class="lede" style="max-width:none">Python, TensorFlow / Keras (MobileNetV2 transfer learning), OpenCV, NumPy, Pandas, scikit-learn, Matplotlib, Flask, SQLite, HTML, CSS and JavaScript. Motion by GSAP and Lenis, set in Newsreader and Hanken Grotesk.</p>
+        <p class="small muted">Datasets: PlantVillage (Hughes &amp; Salathe, 2015) and PlantDoc (Singh et al., 2020). Pretrained ImageNet weights for MobileNetV2 were loaded from a community GitHub release. Leaf specimens shown across the site are real PlantVillage photographs with the background removed. {{ disclaimer }}</p>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

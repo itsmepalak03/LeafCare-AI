@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+
+# Large / regenerable data (re-download with scripts/download_datasets.sh)
+data/raw/
+
+# Local app state
+instance/
+static/uploads/*
+!static/uploads/.gitkeep
+
+# Training scratch
+models/last_epoch.keras
+reports/training_state.json
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
